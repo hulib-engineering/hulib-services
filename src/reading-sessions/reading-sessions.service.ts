@@ -140,10 +140,11 @@ export class ReadingSessionsService {
     session.startTime = dto.startTime;
     session.endTime = dto.endTime;
 
-    if (session.startTime > session.endTime) {
-      throw new Error('Start time must be before end time');
-    }
-    if (session.startedAt > session.endedAt) {
+    if (
+      Number.isNaN(session.startedAt.getTime()) ||
+      Number.isNaN(session.endedAt.getTime()) ||
+      session.startedAt >= session.endedAt
+    ) {
       throw new Error('Started at must be before ended at');
     }
 
@@ -186,9 +187,6 @@ export class ReadingSessionsService {
   }
 
   private async validateSessionOverlap(session: ReadingSession): Promise<void> {
-    const sameDay = new Date(session.startedAt).toDateString();
-
-    // Lấy các session cùng ngày với session mới
     const existingSessions =
       await this.readingSessionRepository.findOverlapping(
         session.humanBookId,
@@ -196,17 +194,11 @@ export class ReadingSessionsService {
         session.endedAt,
       );
 
-    // Kiểm tra xem có session nào trùng thời gian với session mới
-    const hasOverlap = existingSessions.some((existing) => {
-      const isSameDay = new Date(existing.startedAt).toDateString() === sameDay;
-      const isTimeOverlap = this.isTimeOverlap(
-        existing.startTime,
-        existing.endTime,
-        session.startTime,
-        session.endTime,
-      );
-      return isSameDay && isTimeOverlap;
-    });
+    const hasOverlap = existingSessions.some(
+      (existing) =>
+        new Date(existing.startedAt) < session.endedAt &&
+        new Date(existing.endedAt) > session.startedAt,
+    );
 
     if (hasOverlap) {
       throw new UnprocessableEntityException({
@@ -217,24 +209,6 @@ export class ReadingSessionsService {
         },
       });
     }
-  }
-
-  private isTimeOverlap(
-    startTime1: string,
-    endTime1: string,
-    startTime2: string,
-    endTime2: string,
-  ): boolean {
-    const start1 = this.timeStringToMinutes(startTime1);
-    const end1 = this.timeStringToMinutes(endTime1);
-    const start2 = this.timeStringToMinutes(startTime2);
-    const end2 = this.timeStringToMinutes(endTime2);
-    return start1 < end2 && start2 < end1;
-  }
-
-  private timeStringToMinutes(timeString: string): number {
-    const [hours, minutes] = timeString.split(':').map(Number);
-    return hours * 60 + minutes;
   }
 
   async findAllSessions(

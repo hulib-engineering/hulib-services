@@ -179,13 +179,53 @@ describe('ReadingSessionsService', () => {
       );
     });
 
-    it('should throw when start time is after end time', async () => {
+    it('should throw when start instant is after end instant', async () => {
       usersService.findById.mockResolvedValue({ id: 10 });
       storiesService.findDetailedStory.mockResolvedValue({ id: 30 });
 
       await expect(
-        service.createSession({ ...dto, startTime: '10:00', endTime: '09:00' }),
-      ).rejects.toThrow('Start time must be before end time');
+        service.createSession({ ...dto, endedAt: '2024-05-20T00:30:00' }),
+      ).rejects.toThrow('Started at must be before ended at');
+    });
+
+    it('should accept a meeting crossing midnight', async () => {
+      usersService.findById.mockResolvedValue({ id: 10 });
+      storiesService.findDetailedStory.mockResolvedValue({ id: 30 });
+      readingSessionRepository.findOverlapping.mockResolvedValue([]);
+      readingSessionRepository.create.mockResolvedValue({
+        id: 1,
+        endedAt: new Date('2026-12-01T05:00:00Z'),
+      });
+      await service.createSession({
+        ...dto,
+        startTime: '23:30',
+        endTime: '00:00',
+        startedAt: '2026-12-01T04:30:00Z',
+        endedAt: '2026-12-01T05:00:00Z',
+      });
+      expect(readingSessionRepository.create).toHaveBeenCalledWith(
+        expect.objectContaining({ startTime: '23:30', endTime: '00:00' }),
+      );
+    });
+
+    it('should reject overlapping instants across midnight', async () => {
+      usersService.findById.mockResolvedValue({ id: 10 });
+      storiesService.findDetailedStory.mockResolvedValue({ id: 30 });
+      readingSessionRepository.findOverlapping.mockResolvedValue([
+        makeSession({
+          startedAt: new Date('2026-12-01T04:45:00Z'),
+          endedAt: new Date('2026-12-01T05:15:00Z'),
+        }),
+      ]);
+      await expect(
+        service.createSession({
+          ...dto,
+          startTime: '23:30',
+          endTime: '00:00',
+          startedAt: '2026-12-01T04:30:00Z',
+          endedAt: '2026-12-01T05:00:00Z',
+        }),
+      ).rejects.toBeInstanceOf(UnprocessableEntityException);
     });
 
     it('should throw UnprocessableEntity when the session overlaps another one the same day', async () => {
