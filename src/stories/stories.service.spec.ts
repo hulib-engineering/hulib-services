@@ -78,6 +78,17 @@ describe('StoriesService', () => {
   });
 
   describe('create', () => {
+    it('should return the created story when the admin notification fails', async () => {
+      const story = { id: 7, title: 'T', humanBook: { email: 'a@b.com' } };
+      storiesRepository.create.mockResolvedValue(story);
+      notifsService.getAdminId.mockResolvedValue(1);
+      notifsService.pushNoti.mockRejectedValue(
+        new Error('notification unavailable'),
+      );
+      await expect(service.create(5, { title: 'T' } as never)).resolves.toEqual(
+        story,
+      );
+    });
     it('should enqueue an admin email for a pending story', async () => {
       storiesRepository.create.mockResolvedValue({
         id: 7,
