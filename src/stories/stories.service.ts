@@ -79,15 +79,11 @@ export class StoriesService {
       createStoriesDto.publishStatus,
     );
 
-    const adminId = await this.notifsService.getAdminId();
-    if (adminId) {
-      await this.notifsService.pushNoti({
-        senderId: Number(userId),
-        recipientId: adminId,
-        type: NotificationTypeEnum.publishStory,
-        relatedEntityId: newStory.id,
-      });
-    }
+    await this.notifyAdminOfStory(
+      Number(userId),
+      newStory.id,
+      NotificationTypeEnum.publishStory,
+    );
 
     void this.enqueueStoryMail('story-submitted', newStory.humanBook.email, {
       fullName: newStory.humanBook.fullName || '',
@@ -116,6 +112,31 @@ export class StoriesService {
           error instanceof Error ? error.message : String(error)
         }`,
         error instanceof Error ? error.stack : undefined,
+      );
+    }
+  }
+
+  private async notifyAdminOfStory(
+    userId: number,
+    storyId: number,
+    type: NotificationTypeEnum,
+  ): Promise<void> {
+    try {
+      const adminId = await this.notifsService.getAdminId();
+      if (adminId) {
+        await this.notifsService.pushNoti({
+          senderId: userId,
+          recipientId: adminId,
+          type,
+          ...(type === NotificationTypeEnum.publishStory
+            ? { relatedEntityId: storyId }
+            : {}),
+        });
+      }
+    } catch (error) {
+      this.logger.error(
+        `Failed to notify admin of story ${storyId}`,
+        error instanceof Error ? error.stack : String(error),
       );
     }
   }
@@ -165,15 +186,11 @@ export class StoriesService {
       createStoriesDto.publishStatus,
     );
 
-    const adminId = await this.notifsService.getAdminId();
-
-    if (adminId) {
-      await this.notifsService.pushNoti({
-        senderId: Number(userId),
-        recipientId: adminId,
-        type: NotificationTypeEnum.account,
-      });
-    }
+    await this.notifyAdminOfStory(
+      Number(userId),
+      newStory.id,
+      NotificationTypeEnum.account,
+    );
 
     void this.enqueueStoryMail('story-submitted', newStory.humanBook.email, {
       fullName: newStory.humanBook.fullName || '',
