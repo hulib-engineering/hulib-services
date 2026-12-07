@@ -1,0 +1,10 @@
+{
+  "success": {
+    "title": "Bạn đã hủy nhận email",
+    "body": "Bạn sẽ không nhận email tổng kết hoạt động câu chuyện hằng tuần từ HuLib nữa. Bạn vẫn xem được mọi thông báo trên HuLib."
+  },
+  "invalid": {
+    "title": "Liên kết không hợp lệ",
+    "body": "Liên kết hủy nhận email không hợp lệ hoặc tài khoản không còn tồn tại."
+  }
+}

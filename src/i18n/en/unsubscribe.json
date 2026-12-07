@@ -1,0 +1,10 @@
+{
+  "success": {
+    "title": "You have been unsubscribed",
+    "body": "You will no longer receive the weekly story activity email from HuLib. You can still see all notifications on HuLib."
+  },
+  "invalid": {
+    "title": "Invalid link",
+    "body": "This unsubscribe link is invalid or the account no longer exists."
+  }
+}

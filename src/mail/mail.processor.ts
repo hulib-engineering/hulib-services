@@ -30,4 +30,9 @@ export class MailProcessor {
   async handleWelcomeHuber(job: Job) {
     await this.mailService.welcomeHuber(job.data);
   }
+
+  @Process('weekly-story-digest')
+  async handleWeeklyStoryDigest(job: Job) {
+    await this.mailService.weeklyStoryDigest(job.data);
+  }
 }

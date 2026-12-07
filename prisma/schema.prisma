@@ -1,4 +1,4 @@
-generator client {
+prgenerator client {
   provider        = "prisma-client-js"
   previewFeatures = ["postgresqlExtensions"]
   unaccent        = true
@@ -127,6 +127,7 @@ model user {
   huberSince            DateTime?              @db.Timestamp(6)
   hasSeenHuberOnboarding Boolean               @default(false)
   languageCode           String                 @default("vi") @db.VarChar
+  emailDigestOptOut      Boolean                @default(false)
   humanBookTopic        humanBookTopic[]
   topicsOfInterest      liberTopicOfInterest[]
   humanBooks            humanBooks[]
