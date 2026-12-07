@@ -986,31 +986,32 @@ export class MailService {
     });
   }
 
-  async previewWeeklyStoryDigest(locale = 'vi'): Promise<string> {
-    const { templatePath, context } = await this.buildWeeklyStoryDigest({
-      to: '',
-      unsubscribeUrl: '#',
-      fullName: 'Hoa',
-      locale,
-      stories: [
-        {
-          id: 1,
-          title: 'Hành trình vượt qua nỗi sợ',
-          likes: 12,
-          comments: 3,
-          shares: 2,
-        },
-        {
-          id: 2,
-          title: 'Năm đầu đại học',
-          likes: 4,
-          comments: 0,
-          shares: 1,
-        },
-      ],
-    });
-    return this.mailerService.renderTemplate(templatePath, context);
-  }
+  // Mock-data preview, disabled for release; uncomment to preview locally.
+  // async previewWeeklyStoryDigest(locale = 'vi'): Promise<string> {
+  //   const { templatePath, context } = await this.buildWeeklyStoryDigest({
+  //     to: '',
+  //     unsubscribeUrl: '#',
+  //     fullName: 'Hoa',
+  //     locale,
+  //     stories: [
+  //       {
+  //         id: 1,
+  //         title: 'Hành trình vượt qua nỗi sợ',
+  //         likes: 12,
+  //         comments: 3,
+  //         shares: 2,
+  //       },
+  //       {
+  //         id: 2,
+  //         title: 'Năm đầu đại học',
+  //         likes: 4,
+  //         comments: 0,
+  //         shares: 1,
+  //       },
+  //     ],
+  //   });
+  //   return this.mailerService.renderTemplate(templatePath, context);
+  // }
 
   private async buildWeeklyStoryDigest(mailData: WeeklyStoryDigestMail) {
     const lang = mailData.locale === 'en' ? 'en' : 'vi';
@@ -1092,22 +1093,23 @@ export class MailService {
     });
   }
 
-  async previewNewStories(locale = 'vi'): Promise<string> {
-    const { templatePath, context } = await this.buildNewStories({
-      to: '',
-      unsubscribeUrl: '#',
-      fullName: 'Hoa',
-      locale,
-      stories: [
-        'Hành trình vượt qua nỗi sợ',
-        'Năm đầu đại học',
-        'Lần đầu đi làm thêm',
-        'Người thầy đầu tiên',
-        'Chuyến đi một mình',
-      ].map((title, i) => ({ id: i + 1, title })),
-    });
-    return this.mailerService.renderTemplate(templatePath, context);
-  }
+  // Mock-data preview, disabled for release; uncomment to preview locally.
+  // async previewNewStories(locale = 'vi'): Promise<string> {
+  //   const { templatePath, context } = await this.buildNewStories({
+  //     to: '',
+  //     unsubscribeUrl: '#',
+  //     fullName: 'Hoa',
+  //     locale,
+  //     stories: [
+  //       'Hành trình vượt qua nỗi sợ',
+  //       'Năm đầu đại học',
+  //       'Lần đầu đi làm thêm',
+  //       'Người thầy đầu tiên',
+  //       'Chuyến đi một mình',
+  //     ].map((title, i) => ({ id: i + 1, title })),
+  //   });
+  //   return this.mailerService.renderTemplate(templatePath, context);
+  // }
 
   private async buildNewStories(mailData: NewStoriesMail) {
     const lang = mailData.locale === 'en' ? 'en' : 'vi';
