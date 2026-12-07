@@ -28,6 +28,7 @@ describe('StoriesService', () => {
     $executeRaw: jest.Mock;
   };
   let mailQueue: { add: jest.Mock };
+  let newStoriesEmail: { announceIfReady: jest.Mock };
 
   const makeStoryRow = (overrides: Record<string, unknown> = {}): any =>
     ({
@@ -66,6 +67,7 @@ describe('StoriesService', () => {
       $executeRaw: jest.fn(),
     };
     mailQueue = { add: jest.fn() };
+    newStoriesEmail = { announceIfReady: jest.fn().mockResolvedValue(0) };
     service = new StoriesService(
       storiesRepository as never,
       storyReviewService as never,
@@ -74,6 +76,7 @@ describe('StoriesService', () => {
       cacheService as never,
       prisma as never,
       mailQueue as never,
+      newStoriesEmail as never,
     );
   });
 
@@ -281,6 +284,39 @@ describe('StoriesService', () => {
           roleId: RoleEnum.humanBook,
         }),
       ).rejects.toBeInstanceOf(ForbiddenException);
+    });
+
+    it('should check for a new-stories email batch when an admin publishes', async () => {
+      prisma.story.findUnique.mockResolvedValue(
+        makeStoryRow({ publishStatus: PublishStatus.pending }),
+      );
+      prisma.$queryRaw.mockResolvedValue([{}]);
+      storyReviewService.getReviewsOverview.mockResolvedValue({});
+      storiesRepository.update.mockResolvedValue({ id: 1 });
+      notifsService.getAdminId.mockResolvedValue(1);
+
+      await service.update(1, { publishStatus: 'published' } as never, {
+        id: 1,
+        roleId: RoleEnum.admin,
+      });
+
+      expect(newStoriesEmail.announceIfReady).toHaveBeenCalledTimes(1);
+    });
+
+    it('should not check for a new-stories batch on a plain edit', async () => {
+      prisma.story.findUnique.mockResolvedValue(
+        makeStoryRow({ publishStatus: PublishStatus.pending }),
+      );
+      prisma.$queryRaw.mockResolvedValue([{}]);
+      storyReviewService.getReviewsOverview.mockResolvedValue({});
+      storiesRepository.update.mockResolvedValue({ id: 1 });
+
+      await service.update(1, { title: 'New title' } as never, {
+        id: 10,
+        roleId: RoleEnum.humanBook,
+      });
+
+      expect(newStoriesEmail.announceIfReady).not.toHaveBeenCalled();
     });
 
     it('should allow the owner to edit their own draft', async () => {

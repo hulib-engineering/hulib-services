@@ -27,4 +27,13 @@ export class MailPreviewController {
       lang === 'en' ? 'en' : 'vi',
     );
   }
+
+  @Get('new-stories')
+  @Header('Content-Type', 'text/html; charset=utf-8')
+  @Header('Cache-Control', 'no-store')
+  @ApiProduces('text/html')
+  @ApiOperation({ summary: 'Preview the "5 new stories" email' })
+  previewNewStories(@Query('lang') lang?: string): Promise<string> {
+    return this.mailService.previewNewStories(lang === 'en' ? 'en' : 'vi');
+  }
 }

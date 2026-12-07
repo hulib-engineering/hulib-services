@@ -35,4 +35,9 @@ export class MailProcessor {
   async handleWeeklyStoryDigest(job: Job) {
     await this.mailService.weeklyStoryDigest(job.data);
   }
+
+  @Process('new-stories')
+  async handleNewStories(job: Job) {
+    await this.mailService.newStories(job.data);
+  }
 }

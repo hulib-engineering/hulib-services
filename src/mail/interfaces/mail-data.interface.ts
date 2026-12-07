@@ -16,3 +16,11 @@ export interface WeeklyStoryDigestMail {
     shares: number;
   }>;
 }
+
+export interface NewStoriesMail {
+  to: string;
+  fullName: string;
+  locale?: string;
+  unsubscribeUrl: string;
+  stories: Array<{ id: number; title: string }>;
+}

@@ -13,6 +13,7 @@ import { NotificationsModule } from '../notifications/notifications.module';
 import { CacheModule } from '../cache/cache.module';
 import { MailModule } from '@mail/mail.module';
 import { WeeklyStoryDigestService } from './weekly-story-digest.service';
+import { NewStoriesEmailService } from './new-stories-email.service';
 
 @Module({
   imports: [
@@ -29,7 +30,8 @@ import { WeeklyStoryDigestService } from './weekly-story-digest.service';
     StoryReviewsService,
     StoryRepository,
     WeeklyStoryDigestService,
+    NewStoriesEmailService,
   ],
   exports: [StoriesService, StoryRepository],
 })
-export class StoriesModule { }
+export class StoriesModule {}
