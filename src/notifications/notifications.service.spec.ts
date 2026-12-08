@@ -51,6 +51,31 @@ describe('NotificationsService', () => {
       expect(result).toEqual(created);
     });
 
+    it('should create a weekly story digest without a related entity', async () => {
+      prisma.notification.create.mockImplementation(({ data }) =>
+        Promise.resolve({ id: 3, ...data }),
+      );
+      const extraNote = JSON.stringify({ likes: 3, comments: 1, shares: 2 });
+
+      const result = await service.create({
+        recipientId: 2,
+        senderId: 1,
+        type: NotificationTypeEnum.weeklyStoryDigest,
+        extraNote,
+      });
+
+      expect(prisma.notification.create).toHaveBeenCalledWith({
+        data: {
+          recipientId: 2,
+          senderId: 1,
+          notificationType: NotificationTypeEnum.weeklyStoryDigest,
+          relatedEntityId: null,
+          extraNote,
+        },
+      });
+      expect(result).toMatchObject({ id: 3 });
+    });
+
     it('should create a notification with only notificationType for related-entity types', async () => {
       prisma.story.findUnique.mockResolvedValue({ id: 5 });
       prisma.notification.create.mockImplementation(({ data }) =>

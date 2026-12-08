@@ -38,6 +38,7 @@ import { omit } from 'lodash';
 import { Prisma } from '@prisma/client';
 import { CacheService } from '../cache/cache.service';
 import { InjectQueue } from '@nestjs/bull';
+import { NewStoriesEmailService } from './new-stories-email.service';
 import { Queue } from 'bull';
 
 @Injectable()
@@ -54,6 +55,7 @@ export class StoriesService {
     private readonly cacheService: CacheService,
     private prisma: PrismaService,
     @InjectQueue('mail') private readonly mailQueue: Queue,
+    private readonly newStoriesEmail: NewStoriesEmailService,
   ) {}
 
   async create(userId: User['id'], createStoriesDto: CreateStoryDto) {
@@ -498,6 +500,8 @@ export class StoriesService {
           });
         }
       }
+
+      await this.newStoriesEmail.announceIfReady();
     }
 
     if (
