@@ -19,5 +19,6 @@ export enum NotificationTypeEnum {
   userAppeal = 'userAppeal',
   appealResponse = 'appealResponse',
   timeSlotReminder = 'timeSlotReminder',
+  weeklyStoryDigest = 'weeklyStoryDigest',
   other = 'other',
 }

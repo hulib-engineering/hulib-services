@@ -12,6 +12,8 @@ import { StoryReviewsService } from '@story-reviews/story-reviews.service';
 import { NotificationsModule } from '../notifications/notifications.module';
 import { CacheModule } from '../cache/cache.module';
 import { MailModule } from '@mail/mail.module';
+import { WeeklyStoryDigestService } from './weekly-story-digest.service';
+import { NewStoriesEmailService } from './new-stories-email.service';
 
 @Module({
   imports: [
@@ -23,7 +25,13 @@ import { MailModule } from '@mail/mail.module';
     MailModule,
   ],
   controllers: [StoriesAdminController, StoriesController],
-  providers: [StoriesService, StoryReviewsService, StoryRepository],
+  providers: [
+    StoriesService,
+    StoryReviewsService,
+    StoryRepository,
+    WeeklyStoryDigestService,
+    NewStoriesEmailService,
+  ],
   exports: [StoriesService, StoryRepository],
 })
 export class StoriesModule {}

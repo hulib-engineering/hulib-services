@@ -1,7 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { I18nContext, I18nService } from 'nestjs-i18n';
-import { MailData } from './interfaces/mail-data.interface';
+import {
+  MailData,
+  WeeklyStoryDigestMail,
+  NewStoriesMail,
+} from './interfaces/mail-data.interface';
 
 import { MaybeType } from '@utils/types/maybe.type';
 import { MailerService } from '@mailer/mailer.service';
@@ -15,7 +19,7 @@ export class MailService {
     private readonly mailerService: MailerService,
     private readonly configService: ConfigService<AllConfigType>,
     private readonly i18n: I18nService, // inject this instead of relying on context
-  ) {}
+  ) { }
 
   async userSignUp(
     mailData: MailData<{ code: number; name: string }>,
@@ -965,6 +969,204 @@ export class MailService {
         webAppLink,
       },
     });
+  }
+
+  async weeklyStoryDigest(mailData: WeeklyStoryDigestMail): Promise<void> {
+    const { subject, text, templatePath, context } = await this.buildWeeklyStoryDigest(mailData);
+
+    await this.mailerService.sendMail({
+      to: mailData.to,
+      subject,
+      text,
+      throwOnError: true,
+      list: { unsubscribe: mailData.unsubscribeUrl },
+      headers: { 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' },
+      templatePath,
+      context,
+    });
+  }
+
+  // Mock-data preview, disabled for release; uncomment to preview locally.
+  // async previewWeeklyStoryDigest(locale = 'vi'): Promise<string> {
+  //   const { templatePath, context } = await this.buildWeeklyStoryDigest({
+  //     to: '',
+  //     unsubscribeUrl: '#',
+  //     fullName: 'Hoa',
+  //     locale,
+  //     stories: [
+  //       {
+  //         id: 1,
+  //         title: 'Hành trình vượt qua nỗi sợ',
+  //         likes: 12,
+  //         comments: 3,
+  //         shares: 2,
+  //       },
+  //       {
+  //         id: 2,
+  //         title: 'Năm đầu đại học',
+  //         likes: 4,
+  //         comments: 0,
+  //         shares: 1,
+  //       },
+  //     ],
+  //   });
+  //   return this.mailerService.renderTemplate(templatePath, context);
+  // }
+
+  private async buildWeeklyStoryDigest(mailData: WeeklyStoryDigestMail) {
+    const lang = mailData.locale === 'en' ? 'en' : 'vi';
+    const keys = [
+      'title',
+      'dear',
+      'p1',
+      'p2',
+      'activityHeading',
+      'likes',
+      'comments',
+      'shares',
+      'buttonLabel',
+      'p3',
+      'p4',
+      'p5',
+      'signoff',
+      'team',
+      'unsubscribe',
+    ] as const;
+    const values = await Promise.all(
+      keys.map((key) => this.i18n.t(`weekly-story-digest.${key}`, { lang })),
+    );
+    const t = Object.fromEntries(
+      keys.map((key, i) => [key, values[i] as string]),
+    ) as Record<(typeof keys)[number], string>;
+
+    const webAppLink = this.configService.getOrThrow('app.frontendDomain', {
+      infer: true,
+    });
+    const stories = mailData.stories.map((story) => ({
+      ...story,
+      url: `${webAppLink}/explore-story/${story.id}`,
+    }));
+    const storyLines = stories
+      .map(
+        (s) =>
+          `"${s.title}": ${t.likes} ${s.likes}, ${t.comments} ${s.comments}, ${t.shares} ${s.shares} - ${s.url}`,
+      )
+      .join('\n');
+
+    return {
+      subject: t.title,
+      text: `${t.dear} ${mailData.fullName},\n\n${t.p1}\n${t.p2}\n\n${t.activityHeading}\n${storyLines}\n\n${t.p3}\n\n${t.signoff}\n${t.team}\n\n${t.unsubscribe}: ${mailData.unsubscribeUrl}`,
+      templatePath: path.join(
+        this.configService.getOrThrow('app.workingDirectory', { infer: true }),
+        'src',
+        'mail',
+        'mail-templates',
+        'weekly-story-digest.hbs',
+      ),
+      context: {
+        ...t,
+        lang,
+        fullName: mailData.fullName,
+        labels: {
+          likes: t.likes,
+          comments: t.comments,
+          shares: t.shares,
+        },
+        stories,
+        webAppLink,
+        unsubscribeUrl: mailData.unsubscribeUrl,
+      },
+    };
+  }
+
+  async newStories(mailData: NewStoriesMail): Promise<void> {
+    const { subject, text, templatePath, context } = await this.buildNewStories(mailData);
+    await this.mailerService.sendMail({
+      to: mailData.to,
+      subject,
+      text,
+      throwOnError: true,
+      list: { unsubscribe: mailData.unsubscribeUrl },
+      headers: { 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' },
+      templatePath,
+      context,
+    });
+  }
+
+  // Mock-data preview, disabled for release; uncomment to preview locally.
+  // async previewNewStories(locale = 'vi'): Promise<string> {
+  //   const { templatePath, context } = await this.buildNewStories({
+  //     to: '',
+  //     unsubscribeUrl: '#',
+  //     fullName: 'Hoa',
+  //     locale,
+  //     stories: [
+  //       'Hành trình vượt qua nỗi sợ',
+  //       'Năm đầu đại học',
+  //       'Lần đầu đi làm thêm',
+  //       'Người thầy đầu tiên',
+  //       'Chuyến đi một mình',
+  //     ].map((title, i) => ({ id: i + 1, title })),
+  //   });
+  //   return this.mailerService.renderTemplate(templatePath, context);
+  // }
+
+  private async buildNewStories(mailData: NewStoriesMail) {
+    const lang = mailData.locale === 'en' ? 'en' : 'vi';
+    const args = { count: mailData.stories.length };
+    const keys = [
+      'title',
+      'dear',
+      'p1',
+      'p2',
+      'heading',
+      'p3',
+      'p4',
+      'buttonLabel',
+      'p5',
+      'signoff',
+      'team',
+      'unsubscribe',
+    ] as const;
+    const values = await Promise.all(
+      keys.map((key) => this.i18n.t(`new-stories.${key}`, { lang, args })),
+    );
+    const t = Object.fromEntries(
+      keys.map((key, i) => [key, values[i] as string]),
+    ) as Record<(typeof keys)[number], string>;
+
+    const webAppLink = this.configService.getOrThrow('app.frontendDomain', {
+      infer: true,
+    });
+    const exploreUrl = `${webAppLink}/explore-story`;
+    const stories = mailData.stories.map((story) => ({
+      ...story,
+      url: `${webAppLink}/explore-story/${story.id}`,
+    }));
+    const storyLines = stories
+      .map((s) => `- "${s.title}": ${s.url}`)
+      .join('\n');
+
+    return {
+      subject: t.title,
+      text: `${t.dear} ${mailData.fullName},\n\n${t.p1}\n${t.p2}\n\n${t.heading}\n${storyLines}\n\n${t.p3}\n${t.p4}\n\n${t.buttonLabel}: ${exploreUrl}\n\n${t.p5}\n\n${t.signoff}\n${t.team}\n\n${t.unsubscribe}: ${mailData.unsubscribeUrl}`,
+      templatePath: path.join(
+        this.configService.getOrThrow('app.workingDirectory', { infer: true }),
+        'src',
+        'mail',
+        'mail-templates',
+        'new-stories.hbs',
+      ),
+      context: {
+        ...t,
+        lang,
+        fullName: mailData.fullName,
+        stories,
+        exploreUrl,
+        webAppLink,
+        unsubscribeUrl: mailData.unsubscribeUrl,
+      },
+    };
   }
 
   async sendNotification(mailData: {
