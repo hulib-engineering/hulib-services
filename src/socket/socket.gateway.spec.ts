@@ -19,3 +19,20 @@ describe('SocketGateway call-ended', () => {
     expect(cache.get).not.toHaveBeenCalled();
   });
 });
+
+describe('SocketGateway reactions', () => {
+  it('should forward a reaction and raised hand to the recipient socket', async () => {
+    const emit = jest.fn();
+    const cache = { get: jest.fn().mockResolvedValue(['recipient-socket']) };
+    const gateway = new SocketGateway({} as never, cache as never, {} as never);
+    (gateway as unknown as { clients: Map<string, unknown> }).clients.set('recipient-socket', { emit });
+    const sender = { session: { id: 10 } } as never;
+
+    await gateway.handleReaction({ recipientId: '20', emoji: '👍' }, sender);
+    expect(emit).toHaveBeenCalledWith('reaction', { emoji: '👍', handRaised: undefined });
+    await gateway.handleReaction({ recipientId: '20', handRaised: true }, sender);
+    expect(emit).toHaveBeenCalledWith('reaction', { emoji: undefined, handRaised: true });
+    await gateway.handleReaction({ recipientId: '20', handRaised: false }, sender);
+    expect(emit).toHaveBeenCalledWith('reaction', { emoji: undefined, handRaised: false });
+  });
+});
