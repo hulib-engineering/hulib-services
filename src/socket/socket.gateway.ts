@@ -60,7 +60,7 @@ export class SocketGateway extends BaseSocketGateway {
   @UseGuards(SocketGuard)
   @SubscribeMessage('reaction')
   async handleReaction(
-    @MessageBody() data: { recipientId: string },
+    @MessageBody() data: { recipientId: string; emoji?: string; handRaised?: boolean },
     @ConnectedSocket() client: SocketWithSession,
   ) {
     const senderId = client.session?.id;
@@ -77,7 +77,11 @@ export class SocketGateway extends BaseSocketGateway {
       for (const socketId of recipientSockets) {
         const targetSocket = this.clients.get(socketId);
         if (targetSocket) {
-          targetSocket.emit('reaction');
+          const allowedReactions = ['💖', '👍', '🎉', '👏', '😂', '😮', '😢', '🤔', '👎'];
+          targetSocket.emit('reaction', {
+            emoji: data.emoji && allowedReactions.includes(data.emoji) ? data.emoji : undefined,
+            handRaised: typeof data.handRaised === 'boolean' ? data.handRaised : undefined,
+          });
         }
       }
     }
